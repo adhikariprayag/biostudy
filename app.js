@@ -45,7 +45,7 @@ function chapterRows(){
   let q=query.trim().toLowerCase();
   const results=chapters.map(c=>{
     const current=c.num===active().num, open=q||expanded.has(c.num);
-    let items=c.items.filter(l=>('chapter '+c.num+' '+c.title+' '+l.title+' '+l.intro+' '+l.ideas.flat().join(' ')+' '+guides[l.id].question+' '+guides[l.id].terms.flat().join(' ')).toLowerCase().includes(q));
+    let items=c.items.filter(l=>('chapter '+c.num+' '+c.title+' '+l.title+' '+l.intro+' '+l.ideas.flat().join(' ')+' '+tutor[l.id].heading+' '+tutor[l.id].first+' '+tutor[l.id].rows.flat().join(' ')+' '+guides[l.id].question+' '+guides[l.id].terms.flat().join(' ')).toLowerCase().includes(q));
     if(!items.length)return '';
     return `<div class="ch ${current?'selected':''}"><button data-do="chapter" class="chapter" data-id="${c.num}" aria-expanded="${!!open}" ${q?'disabled':''}><span>${num(c.num)}</span><b>${c.title}</b>${ic(open?'down':'right',16)}</button>
     ${open?'<div class="items">'+items.map(l=>{
@@ -102,25 +102,34 @@ function stepVisual(id,i){
   return '';
 }
 const hasRead=id=>state.read.includes(id);
-const chosenStep=id=>state.steps[id]||0;
+
 function terms(g){
   return '<div class="terms">'+g.terms.map(([term,definition])=>`<details><summary>${ic('book',16)}${term}${ic('down',15)}</summary><p>${definition}</p></details>`).join('')+'</div>';
 }
-function exampleSteps(l){
-  const g=guides[l.id],i=chosenStep(l.id),[label,,body]=g.steps[i],visual=stepVisual(l.id,i);
-  return `<div class="stepChoices" role="group" aria-label="Example steps">${g.steps.map(([name,val],j)=>`<button data-do="step" data-id="${j}" aria-pressed="${j===i}" aria-controls="stepText"><span class="ordinal">${j+1}</span><span>${name}<b>${val}</b></span></button>`).join('')}</div>
-  <div class="stepBody"><div id="stepText" aria-live="polite" aria-atomic="true">${visual?'<div class="figure">'+visual+'</div>':''}<div><span class="stepline">Step ${i+1} of 3 · ${label}</span><p>${body}</p></div></div>
-  <div class="stepActions">${i?btn('step','Previous','plain',i-1):'<span></span>'}${i===2?btn('try','Try it yourself','secondary'):btn('step','Next step','secondary',i+1)}</div></div>`;
+const practiceOrders={};
+const rich=s=>esc(s).replace(/\*([^*]+)\*/g,'<strong>$1</strong>');
+function foundation(t){
+  return `<h3>${rich(t.heading)}</h3><p>${rich(t.first)}</p><p>${rich(t.second)}</p>
+  <table class="compare"><thead><tr>${t.labels.map(x=>'<th scope="col">'+rich(x)+'</th>').join('')}</tr></thead>
+  <tbody>${t.rows.map(([name,...rest])=>'<tr><th scope="row">'+rich(name)+'</th>'+rest.map((x,i)=>'<td data-label="'+esc(t.labels[i+1])+'">'+rich(x)+'</td>').join('')+'</tr>').join('')}</tbody></table>
+  <div class="example">${ic('bulb',21)}<div><b>Remember</b><p>${rich(t.cue)}</p></div></div>`;
 }
 function learnPage(l){
-  const g=guides[l.id];
-  return `<section class="notes teaching"><h3>${g.question}</h3><p class="setup">${g.setup}</p>
-  <div class="walk">${exampleSteps(l)}</div>
-  <div class="example">${ic('bulb',21)}<div><b>Remember</b><p>${g.tip}</p></div></div>
+  const g=guides[l.id],t=tutor[l.id],order=practiceOrders[l.id]??=shuffle([0,1,2]);
+  return `<section class="notes teaching">
+  ${foundation(t)}
+  <div class="caseLabel">Worked example</div><h3>${g.question}</h3><p>${g.setup}</p>
+  ${g.steps.map(([label,value,body],i)=>{
+    const visual=i<2&&['6-2','11-1','13-1','14-2'].includes(l.id)?'':stepVisual(l.id,i);
+    return '<div class="worked"><div><b class="stepline">'+(i+1)+'. '+label+' · '+value+'</b><p>'+body+'</p></div>'+(visual?'<div class="figure">'+visual+'</div>':'')+'</div>';
+  }).join('')}
+  <div class="pitfall"><b>Common exam mistake</b><p>${rich(t.trap)}</p></div>
   <h4>Key terms</h4>${terms(g)}
-  <div class="selfcheck"><div class="between"><h3 tabindex="-1" id="recall">Try it yourself</h3><small>Unscored</small></div><p>${g.prompt}</p>
+  <details class="selfcheck"><summary>Practice question · Unscored ${ic('down',17)}</summary><p>${g.prompt}</p>
   <details><summary>${ic('bulb',18)}Hint${ic('down',17)}</summary><p>${g.hint}</p></details>
-  <details><summary>${ic('check',18)}Show explanation${ic('down',17)}</summary><p>${g.answer}</p></details></div>
+  <div class="practice">${order.map(k=>btn('practice',rich(t.choices[k]),'secondary',k)).join('')}</div>
+  <div role="status" id="response"></div>
+  <details><summary>${ic('check',18)}Show explanation${ic('down',17)}</summary><p>${g.answer}</p></details></details>
   </section>`;
 }
 function lessonPage(l){
@@ -146,7 +155,7 @@ function lessonPage(l){
 }
 function revisit(id){
   const g=guides[id],l=lookup[id];
-  show(l.title,`<h3>${g.question}</h3><p>${g.setup}</p>${g.steps.map(([a,b,c])=>'<p><b>'+a+'.</b> '+c+'</p>').join('')}<div class="example">${g.tip}</div>${terms(g)}<div class="mixActions">${btn('close','Back to question','primary')}</div>`);
+  show(l.title,`<div class="teaching">${foundation(tutor[id])}<div class="caseLabel">Worked example</div></div><h3>${g.question}</h3><p>${g.setup}</p>${g.steps.map(([a,b,c])=>'<p><b>'+a+'.</b> '+c+'</p>').join('')}<div class="example">${g.tip}</div>${terms(g)}<div class="mixActions">${btn('close','Back to question','primary')}</div>`);
 }
 function study(){
   return `<div class="layout"><aside class="card">${chaptersInner()}</aside><div class="focus">
@@ -168,7 +177,7 @@ function quizPage(r){
 function answerList(r){
   return r.ids.map((id,i)=>{
     let q=bank[id],a=r.answers[i];
-    return `<details><summary>${ic(a===0?'check':'close',18)}<span>${q.prompt}</span>${ic('down',16)}</summary><div><p>Your answer <b>${q.choices[a]}</b></p>${a===0?'':'<p>Correct answer <b>'+q.choices[0]+'</b></p>'}<p>${q.why}</p><div class="sourceInfo"><small>${source(q.src)}</small>${answered?btn('revisit',ic('book',16)+'Review lesson','plain',l.id):''}</div></div></details>`;
+    return `<details><summary>${ic(a===0?'check':'close',18)}<span>${q.prompt}</span>${ic('down',16)}</summary><div><p>Your answer <b>${q.choices[a]}</b></p>${a===0?'':'<p>Correct answer <b>'+q.choices[0]+'</b></p>'}<p>${q.why}</p><div class="sourceInfo"><small>${source(q.src)}</small></div></div></details>`;
   }).join('');
 }
 function result(r){
@@ -279,15 +288,12 @@ document.addEventListener('click',e=>{
     }
     case 'learn':case 'quick':
       state.section=action;save();render(false);$('.lessonTabs [aria-pressed="true"]').focus({preventScroll:true});return;
-    case 'step':{
-      const step=Number(id), area=$('.walk');
-      state.steps[state.active]=step;save();area.innerHTML=exampleSteps(active());
-      const selected=area.querySelector('[aria-pressed="true"]');
-      selected.focus({preventScroll:true});
-      if(area.getBoundingClientRect().top<0)area.scrollIntoView({block:'start'});
+    case 'practice':{
+      const k=Number(id),panel=b.closest('.selfcheck');
+      panel.querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));
+      panel.querySelector('#response').innerHTML='<strong>'+(k===0?'Correct. ':'Try again. ')+'</strong>'+rich(tutor[state.active].reasons[k]);
       return;
     }
-    case 'try':$('#recall').focus({preventScroll:true});$('.selfcheck').scrollIntoView({block:'center'});return;
     case 'read':{
       const read=hasRead(id);
       if(read)state.read=state.read.filter(k=>k!==id);else state.read.push(id);
