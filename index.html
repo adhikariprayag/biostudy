@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BioStudy · Biology finals</title>
+<meta name="theme-color" content="#f7f8f4"><meta name="description" content="Study biology one concept at a time with 36 lessons, seven-question quizzes, immediate feedback and cumulative review.">
+<link rel="icon" href="sprout.svg"><link rel="stylesheet" href="style.css">
+<script defer src="course.js"></script><script defer src="model.js"></script><script defer src="app.js"></script>
+</head><body>
+<header><div class="wrap mast">
+<button data-do="study" class="brand"><img src="sprout.svg" alt="" width="38" height="38">BioStudy</button>
+<nav aria-label="Main"></nav>
+<div class="tools"><button class="icon" id="theme" data-do="theme"></button><span class="vline"></span><button data-do="profile" title="Study settings" aria-label="Study settings" class="avatar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h3m4 0h9M4 17h9m4 0h3"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></button></div>
+</div></header>
+<div id="warning" role="alert" hidden></div>
+<main class="wrap" id="main"></main>
+<dialog aria-labelledby="modalTitle"></dialog>
+<div id="toast" role="status"></div>
+<noscript>Enable JavaScript to use BioStudy.</noscript>
+</body></html>
