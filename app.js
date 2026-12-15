@@ -37,20 +37,20 @@ function header(){
   $('nav').innerHTML=['study','review','progress'].map((n,i)=>`<button data-do="${n}" ${state.page===n?'aria-current="page"':''}>${ic(i? n:'book',19)}${n[0].toUpperCase()+n.slice(1)}${n==='review'&&state.misses.length?'<span class="badge">'+state.misses.length+'</span>':''}</button>`).join('');
 }
 function overview(){
-  const done=complete().length;
+  const done=state.read.length;
   return `<div class="overview"><h1>${{study:'Biology finals',progress:'Your progress',review:'Review'}[state.page]}</h1>
-  <div class="overall"><div><span>Overall progress</span><strong>${done} / ${lessons.length} concepts</strong></div>${bar(done,lessons.length)}</div></div>`;
+  <div class="overall"><div><span>Lessons read</span><strong>${done} / ${lessons.length} lessons</strong></div>${bar(done,lessons.length)}</div></div>`;
 }
 function chapterRows(){
   let q=query.trim().toLowerCase();
   const results=chapters.map(c=>{
     const current=c.num===active().num, open=q||expanded.has(c.num);
-    let items=c.items.filter(l=>('chapter '+c.num+' '+c.title+' '+l.title+' '+l.intro+' '+l.ideas.flat().join(' ')).toLowerCase().includes(q));
+    let items=c.items.filter(l=>('chapter '+c.num+' '+c.title+' '+l.title+' '+l.intro+' '+l.ideas.flat().join(' ')+' '+guides[l.id].question+' '+guides[l.id].terms.flat().join(' ')).toLowerCase().includes(q));
     if(!items.length)return '';
     return `<div class="ch ${current?'selected':''}"><button data-do="chapter" class="chapter" data-id="${c.num}" aria-expanded="${!!open}" ${q?'disabled':''}><span>${num(c.num)}</span><b>${c.title}</b>${ic(open?'down':'right',16)}</button>
     ${open?'<div class="items">'+items.map(l=>{
       let a=latest(l.id),selected=l.id===state.active;
-      return `<button data-do="lesson" data-id="${l.id}" ${selected?'aria-current="step"':''}><span class="dot ${a?'done':''}">${a?ic('check',12):''}</span><span>${l.title}</span>${a?'<small>'+a.score+'/7</small>':''}</button>`;
+      return `<button data-do="lesson" data-id="${l.id}" ${selected?'aria-current="step"':''}><span class="dot ${hasRead(l.id)?'done':''}">${hasRead(l.id)?ic('check',12):''}</span><span>${l.title}</span>${a?'<small>'+a.score+'/7</small>':''}</button>`;
     }).join('')+'</div>':''}</div>`;
   }).join('');
   return results||'<p class="muted pad">No matching concepts. Try a chapter number or another term.</p>';
@@ -65,22 +65,89 @@ function chaptersInner(inDialog=false){
 function crumb(l){
   return `<div class="crumb"><span>Chapter ${l.num}</span><i></i>Concept ${l.index+1} of ${l.chapter.items.length}</div>`;
 }
+function stepVisual(id,i){
+  if(id==='1-1'){
+    const seed='<path d="M-30-8C-17-31 23-27 28-5S11 27 1 12C-7 1-15 19-26 11Q-37 4-30-8" fill="#e6bb75" stroke="#956236" stroke-width="2"/><path d="M-12 6Q-2-1 8 9" fill="none" stroke="#ae7545" stroke-width="2.5" stroke-linecap="round"/>';
+    const sprout='<path d="M87 72C89 47 89 37 85 26" stroke="#467841" stroke-width="4" fill="none"/><path d="M87 39Q46 42 40 14Q78 6 87 39" fill="#78a659"/><path d="M87 30Q93 2 134 6Q125 36 87 30" fill="#447c4b"/><path d="M85 38L53 21M88 30L119 13" stroke="#cae29e" fill="none" stroke-width="1.8"/>';
+    const root='<path d="M84 72Q87 84 80 99Q77 111 90 117M82 96L66 107M82 91L98 98" stroke="#ba874d" fill="none" stroke-linecap="round" stroke-width="3"/>';
+    return `<svg class="plantFig" aria-hidden="true" viewBox="0 0 170 124">${i===0?'<g transform="translate(82 55) scale(1.85)">'+seed+'</g>':'<path d="M8 72Q33 65 63 71T121 71T163 72" stroke="#ba874d" stroke-width="2.5" fill="none"/>'+root+(i===2?sprout:'<g transform="translate(85 60)">'+seed+'</g><path d="M49 7Q29 34 49 34Q69 34 49 7M117 19Q105 36 117 36Q129 36 117 19" fill="#70a9bb"/>')}</svg>`;
+  }
+  if(id==='9-1'||id==='10-2'){
+    const mei=id==='10-2',doubled=mei?i<2:i===1,per=mei&&i>0?2:4,n=[1,mei?2:1,mei?4:2][i];
+    const data=Array.from({length:n},(_,k)=>{
+      const x=n===1?112:57+110*(k%2),y=n===4?43+83*Math.floor(k/2):84;
+      const dna=Array.from({length:per},(_,j)=>{
+        const t=mei&&i>0?Math.floor(k/(i===1?1:2)):j%2;
+        const height=(per===4?j<2:j===0)?17:11;
+        const color=t?'#b67526':'#357e69';
+        return `<path transform="translate(${x+(j-(per-1)/2)*17} ${y})" d="${doubled?'M-4 -'+height+'L4 '+height+' M4 -'+height+'L-4 '+height:'M0 -'+height+'V'+height}" stroke="${color}" stroke-linecap="round" stroke-width="4.5"/>`;
+      }).join('');
+      return `<ellipse cx="${x}" cy="${y}" rx="50" ry="36" fill="var(--card)" stroke="var(--green)" stroke-width="1.6"/>${dna}`;
+    }).join('');
+    return `<svg class="plantFig" aria-hidden="true" viewBox="0 ${n===4?0:42} 224 ${n===4?168:84}">${data}</svg>`;
+  }
+  if(id==='11-1'||id==='11-2'){
+    let letter=id==='11-1'?'T':i===0?'A':'B';
+    if(id==='11-2'&&i===2)return '<div class="math">¾ × ¼ = 3/16</div>';
+    const a=letter.toLowerCase(),set=[letter,a];
+    return `<table class="cross"><caption>Punnett square</caption><tr><td></td><th scope="col">${letter}</th><th scope="col">${a}</th></tr>${set.map(u=>'<tr><th scope="row">'+u+'</th>'+set.map(v=>'<td class="'+((letter==='A')!==(u===a&&v===a)?'chosen':'')+'">'+u+v+'</td>').join('')+'</tr>').join('')}</table>`;
+  }
+  if(id==='6-2')return `<div class="rateFig"><small>Maximum rate</small>${['Alone','Competitive','Noncompetitive'].slice(0,i+1).map((txt,k)=>'<div>'+txt+' · '+(k===2?'60':'100')+'</div>'+bar(k===2?60:100,100)).join('')}</div>`;
+  if(id==='13-1'||id==='14-2'){
+    const rna=id==='14-2';
+    return `<div class="seq"><small>${rna?'DNA template':'Original DNA'}</small><b>5′ ${rna?'A G T':'A G T C'} 3′</b>${i?'<span>'+(rna?'│ │ │':'│ │ │ │')+'</span><b>3′ '+(rna?'U C A':'T C A G')+' 5′</b><small>'+(rna?'RNA':'Paired DNA')+'</small>':''}${i===2?'<b class="flip">5′ '+(rna?'A C U':'G A C T')+' 3′</b>':''}</div>`;
+  }
+  if(id==='14-3')return '<div class="codes">'+['AUG|Met','CCG|Pro','ACG|Thr','UAA|Stop'].map((s,j)=>'<span class="'+([0,1,1,2][j]===i?'lit':'')+'">'+s.split('|').join('<br>')+'</span>').join('')+'</div>';
+  if(id==='7-1'||id==='6-1')return '<div class="math">'+(id==='7-1'?['0 − 2 = −2 ATP','6C = 3C + 3C','4 − 2 = 2 ATP']:['+14 kJ/mol','−31 kJ/mol','14 − 31 = −17<br><small>kJ/mol</small>'])[i]+'</div>';
+  return '';
+}
+const hasRead=id=>state.read.includes(id);
+const chosenStep=id=>state.steps[id]||0;
+function terms(g){
+  return '<div class="terms">'+g.terms.map(([term,definition])=>`<details><summary>${ic('book',16)}${term}${ic('down',15)}</summary><p>${definition}</p></details>`).join('')+'</div>';
+}
+function exampleSteps(l){
+  const g=guides[l.id],i=chosenStep(l.id),[label,,body]=g.steps[i],visual=stepVisual(l.id,i);
+  return `<div class="stepChoices" role="group" aria-label="Example steps">${g.steps.map(([name,val],j)=>`<button data-do="step" data-id="${j}" aria-pressed="${j===i}" aria-controls="stepText"><span class="ordinal">${j+1}</span><span>${name}<b>${val}</b></span></button>`).join('')}</div>
+  <div class="stepBody"><div id="stepText" aria-live="polite" aria-atomic="true">${visual?'<div class="figure">'+visual+'</div>':''}<div><span class="stepline">Step ${i+1} of 3 · ${label}</span><p>${body}</p></div></div>
+  <div class="stepActions">${i?btn('step','Previous','plain',i-1):'<span></span>'}${i===2?btn('try','Try it yourself','secondary'):btn('step','Next step','secondary',i+1)}</div></div>`;
+}
+function learnPage(l){
+  const g=guides[l.id];
+  return `<section class="notes teaching"><h3>${g.question}</h3><p class="setup">${g.setup}</p>
+  <div class="walk">${exampleSteps(l)}</div>
+  <div class="example">${ic('bulb',21)}<div><b>Remember</b><p>${g.tip}</p></div></div>
+  <h4>Key terms</h4>${terms(g)}
+  <div class="selfcheck"><div class="between"><h3 tabindex="-1" id="recall">Try it yourself</h3><small>Unscored</small></div><p>${g.prompt}</p>
+  <details><summary>${ic('bulb',18)}Hint${ic('down',17)}</summary><p>${g.hint}</p></details>
+  <details><summary>${ic('check',18)}Show explanation${ic('down',17)}</summary><p>${g.answer}</p></details></div>
+  </section>`;
+}
 function lessonPage(l){
-  const run=state.runs[l.id],resume=run&&!run.finished,prev=latest(l.id),saved=state.star.includes(l.id);
+  const run=state.runs[l.id],resume=run&&!run.finished,prev=latest(l.id),saved=state.star.includes(l.id),quick=state.section==='quick',read=hasRead(l.id);
+
   return `<article class="card lesson">
     <div class="hero"><div class="words">${crumb(l)}<h2>${l.title}</h2><p>${l.intro}</p></div>
     <div class="art a${l.art}" aria-hidden="true"></div></div>
-    <div class="notes"><h3>Key ideas</h3>
+    <div class="lessonTabs" role="group" aria-label="Ways to study">
+     <button data-do="learn" aria-pressed="${!quick}">${ic('book',18)}Learn</button>
+     <button data-do="quick" aria-pressed="${quick}">${ic('list',18)}Quick notes</button>
+     ${btn('quiz',ic('quiz',18)+(resume?'Resume quiz':'Quiz')+' <small>7</small>','',l.id)}
+     ${btn('star',ic('save',19,saved),'icon star'+(saved?' saved':''),l.id,saved?'Remove saved concept':'Save concept')}</div>
+    ${quick?`<div class="notes"><h3>Key ideas</h3>
     <ol>${l.ideas.map(([head,body],i)=>`<li><span class="ordinal">${i+1}</span><p><b>${head}.</b> ${body}</p></li>`).join('')}</ol>
     <div class="example">${ic('bulb',23)}<div><b>Example</b><p>${l.example}</p></div></div>
-    </div><div class="actions">
-    ${btn('quiz',ic('quiz',19)+(resume?'Resume quiz':prev?'Retake quiz':'Start quiz'),'primary',l.id)}
-    <span class="hint">${resume?'Question '+(run.pos+1)+' of 7':prev?'Last score · '+prev.score+'/7':'7 questions · Instant feedback'}</span>
-    ${btn('star',ic('save',19,saved)+(saved?'Saved':'Save'),'plain star'+(saved?' saved':''),l.id,saved?'Remove saved concept':'Save concept')}</div>
-    ${prev&&!resume?'<div class="below">'+btn('nextLesson',nextTitle(l),'plain',l.id)+'</div>':''}
-    </article>`;
+    </div>`:learnPage(l)}
+    <div class="lessonFooter">
+    ${btn('read',ic(read?'check':'book',18)+(read?'Read':'Mark as read'),'secondary'+(read?' marked':''),l.id,read?'Read · Mark as unread':'Mark as read')}
+    ${btn('nextLesson',lessons.indexOf(l)===lessons.length-1?'See progress':'Next concept','secondary',l.id)}
+    ${btn('quiz',ic('quiz',18)+(resume?'Resume quiz':prev?'Retake quiz':'Start quiz'),'primary',l.id)}
+    </div></article>`;
 }
-function nextTitle(l){return lessons[lessons.indexOf(l)+1]?'Next concept · '+lessons[lessons.indexOf(l)+1].title:'See progress'}
+function revisit(id){
+  const g=guides[id],l=lookup[id];
+  show(l.title,`<h3>${g.question}</h3><p>${g.setup}</p>${g.steps.map(([a,b,c])=>'<p><b>'+a+'.</b> '+c+'</p>').join('')}<div class="example">${g.tip}</div>${terms(g)}<div class="mixActions">${btn('close','Back to question','primary')}</div>`);
+}
 function study(){
   return `<div class="layout"><aside class="card">${chaptersInner()}</aside><div class="focus">
   ${btn('drawer',ic('list',19)+'Chapter '+active().num+' · '+active().chapter.title+ic('down',17),'drawer')}
@@ -96,12 +163,12 @@ function quizPage(r){
   <h2 id="question" tabindex="-1">${q.prompt}</h2>
   <div class="options">${r.orders[i].map((n,k)=>`<button data-do="answer" data-id="${n}" class="choice ${answered?(n===0?'correct':chosen===n?'wrong':''):''}" ${answered?'disabled':''}><span>${'ABCD'[k]}</span><b>${q.choices[n]}</b>${answered&&(n===0||chosen===n)?ic(n===0?'check':'close'):''}</button>`).join('')}</div>
   ${answered?`<div role="status" tabindex="-1" id="feedback" class="feedback ${correct?'correct':'wrong'}"><strong>${ic(correct?'check':'close',20)}${correct?'Correct':'Incorrect'}</strong>${correct?'':'<p>Correct answer <b>'+q.choices[0]+'</b></p>'}<p>${q.why}</p></div>`:''}
-  <div class="between qfoot"><small>${source(q.src)}</small>${answered?btn('advance',i===r.ids.length-1?'See results':'Next question','primary'):btn(r.review?'review':'lesson',r.review?'Back to review':'Pause quiz','plain',r.id)}</div></article>`;
+  <div class="between qfoot"><div class="sourceInfo"><small>${source(q.src)}</small>${answered?btn('revisit',ic('book',16)+'Review lesson','plain',l.id):''}</div>${answered?btn('advance',i===r.ids.length-1?'See results':'Next question','primary'):btn(r.review?'review':'lesson',r.review?'Back to review':'Pause quiz','plain',r.id)}</div></article>`;
 }
 function answerList(r){
   return r.ids.map((id,i)=>{
     let q=bank[id],a=r.answers[i];
-    return `<details><summary>${ic(a===0?'check':'close',18)}<span>${q.prompt}</span>${ic('down',16)}</summary><div><p>Your answer <b>${q.choices[a]}</b></p>${a===0?'':'<p>Correct answer <b>'+q.choices[0]+'</b></p>'}<p>${q.why}</p><small>${source(q.src)}</small></div></details>`;
+    return `<details><summary>${ic(a===0?'check':'close',18)}<span>${q.prompt}</span>${ic('down',16)}</summary><div><p>Your answer <b>${q.choices[a]}</b></p>${a===0?'':'<p>Correct answer <b>'+q.choices[0]+'</b></p>'}<p>${q.why}</p><div class="sourceInfo"><small>${source(q.src)}</small>${answered?btn('revisit',ic('book',16)+'Review lesson','plain',l.id):''}</div></div></details>`;
   }).join('');
 }
 function result(r){
@@ -147,10 +214,10 @@ function review(){
 function progress(){
   const done=complete(),at=Object.values(state.attempts).flat(),n=done.length;
   const av=n?Math.round(100*done.reduce((a,l)=>a+latest(l.id).score,0)/(7*n))+'%':'—';
-  return `<div class="stats">${[['Concepts completed',n+' / '+lessons.length],['Latest score average',av],['Concept attempts',at.length],['Missed questions',state.misses.length]].map(([t,v])=>'<div class="card"><small>'+t+'</small><strong>'+v+'</strong></div>').join('')}</div>
-  <p class="lead">A latest quiz score below 6/7 flags a concept for practice. The average uses your latest full quiz per concept. Cumulative scores appear in Review.</p>
+  return `<div class="stats">${[['Lessons read',state.read.length+' / '+lessons.length],['Concepts quizzed',n+' / '+lessons.length],['Latest score average',av],['Missed questions',state.misses.length]].map(([t,v])=>'<div class="card"><small>'+t+'</small><strong>'+v+'</strong></div>').join('')}</div>
+  <p class="lead">Mark lessons as read as you go. Quiz scores are tracked separately. A score below 6/7 flags a concept for practice. The average uses your latest full quiz per concept. Cumulative scores appear in Review.</p>
   ${panel('Weak concepts ('+weak().length+')',weak(),n?'All completed concepts are at 6/7 or higher.':'Complete a seven-question quiz to see what needs practice.')}
-  ${panel('Quiz history',done.sort((a,b)=>latest(b.id).time-latest(a.id).time),'Your completed quizzes will appear here. Select a score to see all attempts.')}
+  ${panel('Quiz history ('+count(at.length,'attempt')+')',done.sort((a,b)=>latest(b.id).time-latest(a.id).time),'Your completed quizzes will appear here. Select a score to see all attempts.')}
   <div class="footnote">${ic('lock',16)}Progress is saved in this browser on this device.</div>`;
 }
 function render(move=true){
@@ -166,7 +233,7 @@ function show(title,body){
   modal.scrollTop=0;
 }
 function coverage(){
-  show('Course coverage',`<p>36 concepts and 252 questions cover Chapter 1 and Chapters 3–14. Each lesson ends with seven questions. You can jump to a chapter or work through them in order. Review includes priorities for finals revision and unlocks a cumulative quiz after two completed concepts.</p>
+  show('Course coverage',`<p>36 concepts and 252 questions cover Chapter 1 and Chapters 3–14. Each lesson includes an original three-step example, key terms and an unscored practice prompt. The seven-question quiz is optional. You can jump to a chapter or work through them in order. Review includes priorities for finals revision and unlocks a cumulative quiz after two completed concepts.</p>
   <h3>Where the questions came from</h3>
   <p><b>Test 1 and Test 2.</b> Selected questions adapted from course recordings. The recordings were sampled, so some questions and diagrams are missing.</p>
   <p><b>Test 3.</b> 55 practice questions adapted from the 68-item text on Chapters 9–12. Reflections, repeats and some other items were omitted. The flower cross in Q44 uses red and white parents to clarify the intended pattern. Q48 uses a simplified genetic model.</p>
@@ -184,7 +251,7 @@ function refreshRows(){
 document.addEventListener('input',e=>{if(e.target.type==='search'){query=e.target.value;refreshRows()}});
 modal.addEventListener('click',e=>{if(e.target===modal&&e.clientX<modal.getBoundingClientRect().left)modal.close()});
 function selectLesson(id){
-  state.page='study';state.mode='lesson';state.active=id;query='';expanded=new Set([active().num]);
+  state.page='study';state.mode='lesson';state.section='learn';state.active=id;query='';expanded=new Set([active().num]);
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button[data-do]');
@@ -192,7 +259,7 @@ document.addEventListener('click',e=>{
   const {do:action,id}=b.dataset;
   switch(action){
     case 'close':modal.close();return;
-    case 'profile':show('Study settings','<p>BioStudy · Biology finals</p><p>Completed scores, saved concepts, quiz drafts and missed questions stay in this browser. Clearing site data removes them. Other devices have separate progress.</p>'+btn('coverage',ic('info',18)+'Course coverage','secondary'));return;
+    case 'profile':show('Study settings','<p>BioStudy · Biology finals</p><p>Reading progress, quiz scores, saved concepts, quiz drafts and missed questions stay in this browser. Clearing site data removes them. Other devices have separate progress.</p>'+btn('coverage',ic('info',18)+'Course coverage','secondary'));return;
     case 'coverage':coverage();return;
     case 'theme':state.night=!state.night;save();header();return;
     case 'history':attempts(id);return;
@@ -210,10 +277,31 @@ document.addEventListener('click',e=>{
       if(has)state.star=state.star.filter(v=>v!==id);else state.star.push(id);
       save();render(false);notice(has?'Removed from saved concepts':'Concept saved in Review');return;
     }
+    case 'learn':case 'quick':
+      state.section=action;save();render(false);$('.lessonTabs [aria-pressed="true"]').focus({preventScroll:true});return;
+    case 'step':{
+      const step=Number(id), area=$('.walk');
+      state.steps[state.active]=step;save();area.innerHTML=exampleSteps(active());
+      const selected=area.querySelector('[aria-pressed="true"]');
+      selected.focus({preventScroll:true});
+      if(area.getBoundingClientRect().top<0)area.scrollIntoView({block:'start'});
+      return;
+    }
+    case 'try':$('#recall').focus({preventScroll:true});$('.selfcheck').scrollIntoView({block:'center'});return;
+    case 'read':{
+      const read=hasRead(id);
+      if(read)state.read=state.read.filter(k=>k!==id);else state.read.push(id);
+      save();
+      const keep=[...document.querySelectorAll('.lesson details')].map(d=>d.open);
+      render(false);
+      document.querySelectorAll('.lesson details').forEach((d,i)=>d.open=keep[i]);
+      $('.lessonFooter button').focus({preventScroll:true});notice(read?'Marked as unread':'Lesson marked as read');return;
+    }
+    case 'revisit':revisit(id);return;
     case 'lesson':selectLesson(id);break;
     case 'study':case 'review':case 'progress':
       state.page=action;
-      state.mode=action==='study'&&state.runs[state.active]&&!state.runs[state.active].finished?'quiz':'lesson';break;
+      state.mode='lesson';break;
     case 'quiz':startQuiz(id);break;
     case 'retry':startReview(id);break;
     case 'mixed':startCumulative();break;

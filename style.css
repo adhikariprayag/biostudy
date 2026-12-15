@@ -168,3 +168,78 @@ body:has(dialog[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .mixActions{display:flex;align-items:center;flex-wrap:wrap;gap:15px;margin-top:17px}.mixActions:empty{display:none}
 @media(max-width:700px){.hero h2{overflow-wrap:anywhere} .mixActions .primary{width:100%}}
+
+/* Lesson reader */
+.lessonTabs,.lessonFooter,.stepActions,.stepChoices button,.sourceInfo{display:flex;align-items:center}
+.lessonTabs{gap:28px;padding:0 35px;border-bottom:1px solid var(--line)}
+.lessonTabs>button:not(.icon){padding:16px 1px;font-size:.945rem;color:var(--muted);font-weight:550;position:relative}
+.lessonTabs>button[aria-pressed=true],.lessonTabs>button:hover:not(.icon){color:var(--green)}
+.lessonTabs>button[aria-pressed=true]:after{content:'';position:absolute;height:3px;border-radius:3px;bottom:-1px;background:var(--green);width:100%}
+.lessonTabs small{border-radius:7px;line-height:1.4;padding:1px 7px;color:var(--green);background:var(--soft)}
+.lessonTabs .star{margin-left:auto}
+.teaching>h3{font-size:1.7rem;line-height:1.23;text-wrap:balance}
+.setup{margin:10px 0 21px}
+.walk{scroll-margin-top:16px;background:var(--pale);border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.stepChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line);background:var(--card)}
+.stepChoices button{border-right:1px solid var(--line);padding:15px 12px;justify-content:flex-start;font-size:.88rem;line-height:1.4;color:var(--muted);gap:11px;overflow-wrap:anywhere}
+.stepChoices button:last-child{border:none}
+.stepChoices button:focus-visible{outline-offset:-3px}
+.stepChoices button b{display:block;font-size:1rem;color:var(--head);line-height:1.3;margin-top:3px}
+.stepChoices .ordinal{background:var(--bg);border:1px solid var(--line);width:26px;height:26px;font-weight:650}
+.stepChoices [aria-pressed=true],.stepChoices button:hover{background:var(--soft);color:var(--green)}
+.stepChoices [aria-pressed=true]{box-shadow:inset 0 -3px var(--green)}
+.stepChoices [aria-pressed=true] .ordinal{background:var(--green);color:var(--card);border-color:var(--green)}
+.stepBody{padding:21px 22px 15px}
+#stepText{display:flex;align-items:center;gap:20px;line-height:1.6}
+.stepline{display:block;font-size:.91rem;font-weight:650;color:var(--green);margin-bottom:5px}
+.stepActions{margin-top:14px;justify-content:space-between;gap:10px}
+.stepActions .secondary{padding:8px 16px;min-height:39px}
+.teaching>.example{margin-top:18px}
+h4{margin:25px 0 10px;font-size:1.07rem}
+.terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.terms details,.selfcheck{border:1px solid var(--line);border-radius:12px;margin:0}
+.terms summary{color:var(--green);font-weight:550;font-size:.94rem;padding:12px;gap:8px}
+.terms details p{margin:0 15px 15px}
+.selfcheck{margin-top:24px;padding:21px 23px;background:var(--pale)}
+.selfcheck h3{font-size:1.35rem}
+.selfcheck p{margin:10px 0 16px}
+.selfcheck summary{color:var(--green);padding:12px 0 3px;gap:8px}
+.selfcheck details p{margin:8px 0;line-height:1.6}
+.lessonFooter{gap:10px;padding:20px 36px 22px;border-top:1px solid var(--line)}
+.lessonFooter .secondary{min-height:46px}
+.lessonFooter .marked{background:var(--soft)}
+.lessonFooter button:first-child{margin-right:auto}
+.sourceInfo{align-items:start;flex-direction:column;gap:3px}
+.sourceInfo button{color:var(--green)}
+dialog .terms{margin-top:18px}
+.figure{width:26%;max-width:190px;flex-shrink:0;display:grid;place-items:center}
+.plantFig{width:100%;max-height:150px;display:block}
+.figure .math{font-family:var(--serif);font-weight:bold;font-size:1.35rem;color:var(--green);text-align:center;line-height:1.25}
+.cross{font-size:1rem;text-align:center;border-collapse:collapse}
+.cross th,.cross td{padding:3px 9px;border:1px solid var(--line)}
+.cross td{background:var(--card)}
+.cross th{background:var(--soft)}
+.cross .chosen,.lit{background:var(--green);color:var(--card)}
+.cross caption{white-space:nowrap;font-size:.875rem;margin-bottom:4px}
+.seq{text-align:center;line-height:1.3}
+.seq b,.seq span{display:block;font:600 .98rem/1.22 monospace;white-space:nowrap}
+.seq span{color:var(--muted)}
+.seq .flip{margin-top:8px;color:var(--green)}
+.rateFig{width:100%;font-size:.87rem}
+.rateFig div{margin-bottom:4px}
+.codes{display:grid;grid-template-columns:1fr 1fr;gap:3px;text-align:center}
+.codes span{border:1px solid var(--line);border-radius:7px;line-height:1.3;padding:6px 10px}
+@media(max-width:1140px){.stepChoices button{padding:13px 8px;gap:7px}.stepChoices button b{font-size:.92rem}.stepChoices button .ordinal{height:23px;width:23px}.lessonFooter{padding:16px 24px}.lessonTabs{padding:0 24px}.lessonFooter button{padding:10px 14px}}
+@media(max-width:700px){
+ .lessonTabs{justify-content:space-between;gap:6px;padding:0 14px}.lessonTabs>button:not(.icon){font-size:.91rem;gap:5px;padding:14px 0}.lessonTabs .icon{margin:0;width:30px}.lessonTabs>button:not(.icon) svg{display:none}
+ .teaching>h3{font-size:1.46rem}.stepChoices{grid-template-columns:1fr}.stepChoices button{padding:11px 13px;gap:10px;border:0;border-bottom:1px solid var(--line)}
+ .stepChoices button>span+span{flex:1;display:flex;align-items:center;justify-content:space-between;gap:10px}
+ .stepChoices button b{text-align:right;margin-top:0}.stepChoices [aria-pressed=true]{box-shadow:inset 3px 0 var(--green)}
+ .stepBody{padding:16px}.figure{width:158px}.plantFig{max-height:106px}
+ #stepText{flex-direction:column;gap:12px;align-items:center}
+ .terms{grid-template-columns:1fr;gap:8px}.selfcheck{padding:16px}.selfcheck .between{flex-wrap:wrap;gap:6px}
+ .lessonFooter{display:grid;grid-template-columns:1fr 1fr;padding:16px;gap:8px}.lessonFooter button:first-child{margin:0}.lessonFooter button{font-size:.9rem;gap:5px;padding:10px 5px}
+ .lessonFooter button.primary{grid-column:1/-1}
+}
+@media(max-width:410px){.lessonTabs{padding:0 10px}.lessonTabs small{display:none}.lessonTabs>button:not(.icon){font-size:.875rem}.lessonFooter button:first-child svg{display:none}.teaching .example{padding:13px}.stepChoices button>span+span{display:block}.stepChoices button b{text-align:left}.stepBody{padding:14px}.stepActions .secondary{padding:8px 12px}.stepActions{gap:7px}}
+

@@ -22,7 +22,7 @@ for(const chunk of material.trim().split(/^#/m).slice(1)){
   });
 }
 const key='biostudy.pages.v1';
-const defaults=()=>({active:lessons[0].id,page:'study',night:false,mixed:null,mixedHistory:[],star:[],attempts:{},misses:[],runs:{},mode:'lesson',review:null});
+const defaults=()=>({active:lessons[0].id,read:[],steps:{},section:'learn',page:'study',night:false,mixed:null,mixedHistory:[],star:[],attempts:{},misses:[],runs:{},mode:'lesson',review:null});
 let storageOK=true;
 function readState(){
   try{
